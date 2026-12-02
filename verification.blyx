@@ -1,0 +1,38 @@
+// Return zero on success or the one-based number of the first failed installation check.
+use ibis;
+
+fn ibis_verification_matches(actual: vector, expected: vector) -> bool {
+    if len(actual) != len(expected) { return false; }
+    let mut i = 0;
+    while i < len(expected) {
+        let delta = at(actual, i) - at(expected, i);
+        let limit = 0.000000001 + 0.000000001 * at(expected, i) * at(expected, i) / (1.0 + at(expected, i) * at(expected, i));
+        if !(delta >= -limit && delta <= limit) { return false; }
+        i += 1;
+    }
+    true
+}
+
+pub fn ibis_verify_install() -> i64 {
+    let infinity = 1.0e300 * 1.0e300;
+    if !(ibis_verification_matches(ibis_reconcile([2, 1], [125, 50], [200, 125]), [300, 300, 0, 25])) { return 1; }
+    if !(ibis_verification_matches(ibis_reconcile([2], [10], [4]), [20, 4, 16, 0])) { return 2; }
+    if !(ibis_verification_matches(ibis_reconcile([], [], []), [0, 0, 0, 0])) { return 3; }
+    if !(ibis_verification_matches(ibis_reconcile([1], [], []), [])) { return 4; }
+    if !(ibis_verification_matches(ibis_reconcile([infinity], [125, 50], [200, 125]), [])) { return 5; }
+    if !(ibis_verification_matches(ibis_reconcile([2, 1], [infinity], [200, 125]), [])) { return 6; }
+    if !(ibis_verification_matches(ibis_reconcile([2, 1], [125, 50], [infinity]), [])) { return 7; }
+    0
+}
+
+// Describe a failing installation check without writing to standard output.
+pub fn ibis_check_name(code: i64) -> str {
+    if code == 1 { return "ibis_reconcile([2, 1], [125, 50], [200, 125]) should match [300, 300, 0, 25]"; }
+    if code == 2 { return "ibis_reconcile([2], [10], [4]) should match [20, 4, 16, 0]"; }
+    if code == 3 { return "ibis_reconcile([], [], []) should match [0, 0, 0, 0]"; }
+    if code == 4 { return "ibis_reconcile([1], [], []) should match []"; }
+    if code == 5 { return "ibis_reconcile([infinity], [125, 50], [200, 125]) should match []"; }
+    if code == 6 { return "ibis_reconcile([2, 1], [infinity], [200, 125]) should match []"; }
+    if code == 7 { return "ibis_reconcile([2, 1], [125, 50], [infinity]) should match []"; }
+    ""
+}
