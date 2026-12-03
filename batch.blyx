@@ -1,0 +1,44 @@
+use std::cli;
+use std::text;
+use std::buffer;
+use ibis;
+
+fn batch_numbers(raw: str) -> vector {
+    if raw == "[]" { return []; }
+    let parts = text_split(raw, ",");
+    let mut result = buffer_fill(args_len(parts), 0.0);
+    let mut i = 0;
+    while i < args_len(parts) {
+        let part = args_at(parts, i);
+        if !text_is_number(part) { return []; }
+        result = buffer_set(result, i, text_number(part));
+        i += 1;
+    }
+    result
+}
+
+pub fn ibis_batch_header() -> str { "units\tprices\tpayments" }
+
+// A leading zero marks success. Nonzero status identifies a recoverable input problem.
+pub fn ibis_batch_record(row: str) -> vector {
+    let fields = text_split(row, "\t");
+    if args_len(fields) != 3 { return [-1]; }
+    let raw_units = text_trim(args_at(fields, 0));
+    let units = batch_numbers(raw_units);
+    if len(units) == 0 && raw_units != "[]" { return [1]; }
+    let raw_prices = text_trim(args_at(fields, 1));
+    let prices = batch_numbers(raw_prices);
+    if len(prices) == 0 && raw_prices != "[]" { return [2]; }
+    let raw_payments = text_trim(args_at(fields, 2));
+    let payments = batch_numbers(raw_payments);
+    if len(payments) == 0 && raw_payments != "[]" { return [3]; }
+    let result = ibis_reconcile(units, prices, payments);
+    if len(result) == 0 { return [-2]; }
+    let mut receipt = buffer_fill(len(result) + 1, 0.0);
+    let mut i = 0;
+    while i < len(result) {
+        receipt = buffer_set(receipt, i + 1, at(result, i));
+        i += 1;
+    }
+    receipt
+}
